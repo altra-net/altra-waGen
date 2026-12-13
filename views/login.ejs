@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - altra-waGen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+    <div class="text-center mb-6">
+      <h1 class="text-3xl font-bold text-emerald-400">altra-waGen</h1>
+      <p class="text-slate-400 text-sm mt-1">WhatsApp Gateway Multi-Device</p>
+    </div>
+
+    <% if (error) { %>
+      <div class="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-500/50 text-red-300 text-sm">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <form action="/login" method="POST" class="space-y-4">
+      <div>
+        <label class="block text-sm text-slate-300 mb-1">Username</label>
+        <input type="text" name="username" required autocomplete="username" class="w-full px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-sm text-slate-300 mb-1">Password</label>
+        <input type="password" name="password" required autocomplete="current-password" class="w-full px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold transition">
+        Masuk Dashboard
+      </button>
+    </form>
+  </div>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - altra-waGen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors">
+
+  <!-- Navbar -->
+  <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <span class="text-xl font-bold text-emerald-500">altra-waGen</span>
+      <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">Online</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="document.documentElement.classList.toggle('dark')" class="px-3 py-1.5 text-sm rounded-lg bg-slate-200 dark:bg-slate-800">
+        🌓 Tema
+      </button>
+      <button onclick="openPasswordModal()" class="px-3 py-1.5 text-sm rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700">
+        🔑 Ubah Password
+      </button>
+      <span class="text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">Hi, <b><%= username %></b></span>
+      <a href="/logout" class="px-3 py-1.5 text-sm rounded-lg bg-red-600 text-white hover:bg-red-500">Logout</a>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto p-6 space-y-8">
+    <!-- Overview Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+        <p class="text-sm text-slate-400">Total Device</p>
+        <p class="text-3xl font-bold mt-1"><%= stats.totalDevices %></p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+        <p class="text-sm text-slate-400">Device Aktif</p>
+        <p id="stat-active" class="text-3xl font-bold text-emerald-500 mt-1"><%= stats.activeDevices %></p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+        <p class="text-sm text-slate-400">Total Log Pesan</p>
+        <p class="text-3xl font-bold text-blue-500 mt-1"><%= stats.totalMessages %></p>
+      </div>
+    </div>
+
+    <!-- Manajemen Device -->
+    <section class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <h2 class="text-xl font-bold">Manajemen Device</h2>
+        <form id="addDeviceForm" class="flex flex-wrap gap-2">
+          <input type="text" id="devName" placeholder="Nama Device (misal: CS-1)" required class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+          <input type="url" id="devWebhook" placeholder="Webhook URL (opsional)" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">+ Tambah</button>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% if (devices.length === 0) { %>
+          <p class="text-sm text-slate-400 col-span-2">Belum ada device. Tambahkan device baru di atas.</p>
+        <% } %>
+        <% devices.forEach(dev => { %>
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 space-y-3">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-bold text-lg"><%= dev.name %> <span class="text-xs font-mono text-slate-400">(<%= dev.sessionId %>)</span></h3>
+                <p id="phone-<%= dev.sessionId %>" class="text-xs text-slate-400">Nomor: <%= dev.phoneNumber || 'Belum terhubung' %></p>
+                <p id="webhook-<%= dev.sessionId %>" class="text-xs text-slate-500 truncate max-w-xs">Webhook: <%= dev.webhookUrl || '-' %></p>
+              </div>
+              <span id="status-<%= dev.sessionId %>" data-device-status class="px-2.5 py-1 rounded-full text-xs font-semibold <%= dev.status === 'connected' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400' %>">
+                <%= dev.status %>
+              </span>
+            </div>
+
+            <div class="text-xs bg-slate-200 dark:bg-slate-900 p-2 rounded flex justify-between items-center">
+              <code id="key-<%= dev.sessionId %>" class="truncate"><%= dev.apiKey %></code>
+              <button data-session="<%= dev.sessionId %>" onclick="regenKey(this.dataset.session)" class="ml-2 text-blue-400 hover:underline shrink-0">Regenerate</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button data-session="<%= dev.sessionId %>" onclick="connectQR(this.dataset.session)" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white">Scan QR</button>
+              <button data-session="<%= dev.sessionId %>" onclick="connectPairing(this.dataset.session)" class="px-3 py-1.5 text-xs rounded bg-indigo-600 text-white">Pairing Code</button>
+              <button id="btn-wh-<%= dev.sessionId %>" data-session="<%= dev.sessionId %>" data-webhook="<%= dev.webhookUrl || '' %>" onclick="editWebhook(this)" class="px-3 py-1.5 text-xs rounded bg-sky-600 text-white">Webhook</button>
+              <button data-session="<%= dev.sessionId %>" onclick="disconnectDev(this.dataset.session)" class="px-3 py-1.5 text-xs rounded bg-amber-600 text-white">Disconnect</button>
+              <button data-session="<%= dev.sessionId %>" onclick="deleteDev(this.dataset.session)" class="px-3 py-1.5 text-xs rounded bg-red-600 text-white">Hapus</button>
+            </div>
+
+            <div id="qr-box-<%= dev.sessionId %>" class="hidden pt-2 text-center"></div>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <!-- Test Kirim Pesan & Dokumentasi -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <section class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold mb-4">Test Kirim Pesan</h2>
+        <form id="testSendForm" class="space-y-3">
+          <select id="testSession" required class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm">
+            <% if (devices.length === 0) { %>
+              <option value="">-- Tambah device terlebih dahulu --</option>
+            <% } %>
+            <% devices.forEach(dev => { %>
+              <option value="<%= dev.sessionId %>"><%= dev.name %> (<%= dev.status %>)</option>
+            <% }) %>
+          </select>
+          <input type="text" id="testTo" placeholder="Nomor Tujuan (cth: 628123456789 atau ID Grup)" required class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm" />
+          <textarea id="testMsg" rows="3" placeholder="Isi pesan atau caption (opsional jika mengirim media)..." class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm"></textarea>
+          <input type="url" id="testMedia" placeholder="URL Media Gambar/PDF (opsional)" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">Kirim Pesan</button>
+        </form>
+      </section>
+
+      <section class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold mb-4">Dokumentasi REST API</h2>
+        <div class="text-xs space-y-3 font-mono bg-slate-950 text-emerald-300 p-4 rounded-lg overflow-x-auto">
+          <p class="text-slate-400"># Kirim Pesan Teks</p>
+          <pre>curl -X POST <%= baseUrl %>/api/send-message   -H "Authorization: Bearer &lt;API_KEY&gt;"   -H "Content-Type: application/json"   -d '{"to":"628123456789","message":"Halo dari altra-waGen"}'</pre>
+          <p class="text-slate-400 pt-2"># Kirim Media (URL / Base64)</p>
+          <pre>curl -X POST <%= baseUrl %>/api/send-media   -H "x-api-key: &lt;API_KEY&gt;"   -H "Content-Type: application/json"   -d '{"to":"628123456789","mediaUrl":"https://example.com/file.pdf","filename":"tagihan.pdf","caption":"Invoice"}'</pre>
+          <p class="text-slate-400 pt-2"># Cek Status Device</p>
+          <pre>curl -X GET <%= baseUrl %>/api/device-status   -H "x-api-key: &lt;API_KEY&gt;"</pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- Log Pesan -->
+    <section class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+      <h2 class="text-xl font-bold mb-4">Riwayat Pesan (50 Terakhir)</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase bg-slate-100 dark:bg-slate-800">
+            <tr>
+              <th class="px-4 py-2">Waktu</th>
+              <th class="px-4 py-2">Session</th>
+              <th class="px-4 py-2">Arah</th>
+              <th class="px-4 py-2">Nomor</th>
+              <th class="px-4 py-2">Pesan</th>
+              <th class="px-4 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            <% logs.forEach(log => { %>
+              <tr>
+                <td class="px-4 py-2 text-xs text-slate-400"><%= new Date(log.createdAt).toLocaleString('id-ID') %></td>
+                <td class="px-4 py-2 font-mono text-xs"><%= log.sessionId %></td>
+                <td class="px-4 py-2"><%= log.direction %></td>
+                <td class="px-4 py-2"><%= log.remoteJid.split('@')[0] %></td>
+                <td class="px-4 py-2 max-w-xs truncate"><%= log.content %></td>
+                <td class="px-4 py-2">
+                  <span class="px-2 py-0.5 rounded text-xs <%= log.status === 'success' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400' %>">
+                    <%= log.status %>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Ubah Password -->
+  <div id="passwordModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4">
+      <h3 class="text-lg font-bold">Ubah Password Admin</h3>
+      <form id="changePasswordForm" class="space-y-3">
+        <input type="password" id="oldPass" placeholder="Password Lama" required class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm" />
+        <input type="password" id="newPass" placeholder="Password Baru (min. 6 karakter)" minlength="6" required class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-700 text-sm" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePasswordModal()" class="px-4 py-2 text-sm rounded-lg bg-slate-200 dark:bg-slate-800">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(options.headers || {})
+        },
+        ...options
+      });
+      if (res.status === 401) {
+        alert('Sesi habis, silakan login ulang.');
+        window.location.href = '/login';
+        throw new Error('Unauthorized');
+      }
+      return res.json();
+    }
+
+    function updateActiveCounter() {
+      const badges = document.querySelectorAll('[data-device-status]');
+      let active = 0;
+      badges.forEach((b) => {
+        if (b.textContent.trim() === 'connected') active++;
+      });
+      const statEl = document.getElementById('stat-active');
+      if (statEl) statEl.textContent = active;
+    }
+
+    socket.on('device:qr', ({ sessionId, qr }) => {
+      const box = document.getElementById(`qr-box-${sessionId}`);
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<img src="${qr}" class="mx-auto w-48 h-48 rounded-lg bg-white p-2" /><p class="text-xs text-slate-400 mt-1">Scan QR dengan WhatsApp Anda</p>`;
+      }
+    });
+
+    socket.on('device:pairing', ({ sessionId, code }) => {
+      const box = document.getElementById(`qr-box-${sessionId}`);
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="p-3 bg-indigo-500/20 rounded-lg font-mono text-xl tracking-widest text-indigo-300">${code}</div><p class="text-xs text-slate-400 mt-1">Masukkan kode di WhatsApp > Perangkat Tertaut</p>`;
+      }
+    });
+
+    socket.on('device:error', ({ sessionId, message }) => {
+      const box = document.getElementById(`qr-box-${sessionId}`);
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<p class="text-xs text-red-400">${message}</p>`;
+      }
+    });
+
+    socket.on('device:status', ({ sessionId, status, phoneNumber }) => {
+      const badge = document.getElementById(`status-${sessionId}`);
+      const qrBox = document.getElementById(`qr-box-${sessionId}`);
+      const phoneEl = document.getElementById(`phone-${sessionId}`);
+
+      if (badge) {
+        badge.textContent = status;
+        badge.className = `px-2.5 py-1 rounded-full text-xs font-semibold ${
+          status === 'connected'
+            ? 'bg-emerald-500/20 text-emerald-400'
+            : 'bg-amber-500/20 text-amber-400'
+        }`;
+      }
+      if (status === 'connected' && qrBox) {
+        qrBox.classList.add('hidden');
+        qrBox.innerHTML = '';
+      }
+      if (phoneNumber && phoneEl) {
+        phoneEl.textContent = `Nomor: ${phoneNumber}`;
+      }
+      updateActiveCounter();
+    });
+
+    document.getElementById('addDeviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const data = await apiFetch('/devices', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('devName').value,
+            webhookUrl: document.getElementById('devWebhook').value
+          })
+        });
+        if (!data.status) return alert(data.message);
+        location.reload();
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    async function connectQR(sessionId) {
+      await apiFetch(`/devices/${sessionId}/connect`, {
+        method: 'POST',
+        body: JSON.stringify({ usePairingCode: false })
+      });
+    }
+
+    async function connectPairing(sessionId) {
+      const phoneNumber = prompt('Masukkan nomor WhatsApp (cth: 0812xxx atau 62812xxx):');
+      if (!phoneNumber) return;
+      await apiFetch(`/devices/${sessionId}/connect`, {
+        method: 'POST',
+        body: JSON.stringify({ usePairingCode: true, phoneNumber })
+      });
+    }
+
+    async function editWebhook(btn) {
+      const sessionId = btn.dataset.session;
+      const currentUrl = btn.dataset.webhook || '';
+      const webhookUrl = prompt('Masukkan Webhook URL (kosongkan untuk menonaktifkan):', currentUrl);
+      if (webhookUrl === null) return;
+      const data = await apiFetch(`/devices/${sessionId}/webhook`, {
+        method: 'POST',
+        body: JSON.stringify({ webhookUrl })
+      });
+      if (data.status) {
+        btn.dataset.webhook = webhookUrl;
+        document.getElementById(`webhook-${sessionId}`).textContent = `Webhook: ${webhookUrl || '-'}`;
+      }
+    }
+
+    async function disconnectDev(sessionId) {
+      if (!confirm('Putuskan koneksi dan hapus sesi?')) return;
+      await apiFetch(`/devices/${sessionId}/disconnect`, { method: 'POST' });
+    }
+
+    async function deleteDev(sessionId) {
+      if (!confirm('Hapus device ini secara permanen?')) return;
+      await apiFetch(`/devices/${sessionId}`, { method: 'DELETE' });
+      location.reload();
+    }
+
+    async function regenKey(sessionId) {
+      const data = await apiFetch(`/devices/${sessionId}/regenerate-key`, { method: 'POST' });
+      if (data.status) document.getElementById(`key-${sessionId}`).textContent = data.apiKey;
+    }
+
+    document.getElementById('testSendForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sessionId = document.getElementById('testSession').value;
+      const message = document.getElementById('testMsg').value.trim();
+      const mediaUrl = document.getElementById('testMedia').value.trim();
+
+      if (!sessionId) return alert('Pilih device terlebih dahulu.');
+      if (!message && !mediaUrl) {
+        return alert('Isi pesan teks atau URL media minimal salah satu.');
+      }
+
+      const data = await apiFetch('/test-send', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId,
+          to: document.getElementById('testTo').value,
+          message,
+          mediaUrl
+        })
+      });
+      alert(data.message);
+      if (data.status) location.reload();
+    });
+
+    function openPasswordModal() {
+      document.getElementById('passwordModal').classList.remove('hidden');
+    }
+    function closePasswordModal() {
+      document.getElementById('passwordModal').classList.add('hidden');
+    }
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = await apiFetch('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          oldPassword: document.getElementById('oldPass').value,
+          newPassword: document.getElementById('newPass').value
+        })
+      });
+      alert(data.message);
+      if (data.status) {
+        closePasswordModal();
+        e.target.reset();
+      }
+    });
+  </script>
+</body>
+</html>
