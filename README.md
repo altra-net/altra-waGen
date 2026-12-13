@@ -89,7 +89,7 @@ Masuk ke direktori proyek dan jalankan:
 
 ```bash
 cd ~
-git clone https://github.com
+git clone https://github.com/altra-net/altra-waGen.git
 cd altra-waGen
 npm install
 
