@@ -88,8 +88,11 @@ CREATE DATABASE IF NOT EXISTS altra_wagen
 Masuk ke direktori proyek dan jalankan:
 
 ```bash
+cd ~
+git clone https://github.com
 cd altra-waGen
 npm install
+
 ```
 
 ### 3. Konfigurasi Environment (`.env`)
