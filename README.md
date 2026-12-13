@@ -1,4 +1,4 @@
-# 🚀 altra-waGen v2.0
+# 🚀 altra-waGen
 
 **altra-waGen** adalah aplikasi **WhatsApp Gateway Multi-Device** berbasis Node.js dan `@whiskeysockets/baileys` yang dilengkapi dengan dashboard web modern (Tailwind CSS + Dark/Light Mode), pembaruan status & QR Code *real-time* via Socket.io, autentikasi sesi tersimpan di MySQL/MariaDB, REST API, serta dukungan Webhook.
 
