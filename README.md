@@ -106,7 +106,7 @@ nano .env
 Sesuaikan nilai variabel berikut:
 
 ```env
-PORT=3000
+PORT=3250
 SESSION_SECRET=ganti_dengan_secret_key_acak_yang_panjang
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=admin123
@@ -150,7 +150,7 @@ pm2 set pm2-logrotate:retain 7
 pm2 set pm2-logrotate:compress true
 ```
 
-Buka dashboard di `http://localhost:3000` dan login menggunakan akun default dari `.env` (`admin` / `admin123`). **Segera ubah password** setelah login pertama kali.
+Buka dashboard di `http://localhost:3250` dan login menggunakan akun default dari `.env` (`admin` / `admin123`). **Segera ubah password** setelah login pertama kali.
 
 ---
 
@@ -189,7 +189,7 @@ Semua endpoint `/api/*` memerlukan **API Key** yang bisa didapatkan dari kartu d
 `POST /api/send-message`
 
 ```bash
-curl -X POST http://localhost:3000/api/send-message \
+curl -X POST http://localhost:3250/api/send-message \
   -H "Authorization: Bearer awg_xxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
@@ -215,7 +215,7 @@ curl -X POST http://localhost:3000/api/send-message \
 
 **Menggunakan URL:**
 ```bash
-curl -X POST http://localhost:3000/api/send-media \
+curl -X POST http://localhost:3250/api/send-media \
   -H "x-api-key: awg_xxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
@@ -239,7 +239,7 @@ curl -X POST http://localhost:3000/api/send-media \
 `GET /api/device-status`
 
 ```bash
-curl -X GET http://localhost:3000/api/device-status \
+curl -X GET http://localhost:3250/api/device-status \
   -H "x-api-key: awg_xxxxxxxxxxxx"
 ```
 
